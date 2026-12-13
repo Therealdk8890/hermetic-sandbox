@@ -1,6 +1,6 @@
 # hermetic
 
-**One context manager that makes a block of code deterministic** — frozen time,
+**Control common sources of nondeterminism in Python tests** — frozen time,
 seeded randomness (`uuid4` and `secrets` included), blocked network, and an
 optional isolated filesystem, all keyed to a single seed you can replay.
 
@@ -8,13 +8,17 @@ Instead of stacking `freezegun` + `pyfakefs` + `responses` + a hand-rolled
 `random.seed()` and hoping they compose, you write:
 
 ```python
+import uuid
 import hermetic
 
-with hermetic.sandbox(seed=42) as sb:
-    ...  # same time, same uuids, same tokens, same random stream — every run
+def sample():
+    with hermetic.sandbox(seed=42):
+        return uuid.uuid4()
+
+assert sample() == sample()
 ```
 
-And the part nobody else has built: **record/replay**. Capture the actual
+For CI failures, try **record/replay**. Capture the actual
 nondeterminism from a failing CI run as a journal artifact, download it, and
 feed the exact same values back into the test on your laptop:
 
@@ -38,10 +42,17 @@ for tests, nothing more.
 ## Install
 
 ```bash
-pip install hermetic-sandbox
+python -m pip install hermetic-sandbox pytest
+```
 
-# Needed only to encrypt CI journals before upload:
-pip install 'hermetic-sandbox[secure]'
+PyPI 0.1.0 supports seeded tests. The examples below describe the 0.2.0
+source tree. For journal encryption, install the checkout with its `secure`
+extra in a fresh environment. The 0.1.0 wheel lacks this extra.
+
+```bash
+git clone https://github.com/Therealdk8890/hermetic-sandbox.git
+cd hermetic-sandbox
+python -m pip install '.[secure]' pytest
 ```
 
 (The distribution is named `hermetic-sandbox` on PyPI; the import is plain
